@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String?
+  downloads Download[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Download {
+  id         String   @id @default(uuid())
+  url        String
+  platform   String
+  format     String
+  quality    String
+  status     String   @default("processing")
+  fileName   String?
+  filePath   String?
+  fileSize   Int?
+  expiresAt  DateTime?
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}

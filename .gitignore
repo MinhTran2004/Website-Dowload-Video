@@ -8,6 +8,10 @@ build/
 *.log
 .cache/
 
+# Local video storage
+uploads/
+.next/
+
 # Graphify output (regenerate as needed)
 graphify-out/
 .graphify-cache/
