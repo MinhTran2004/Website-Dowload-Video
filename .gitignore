@@ -16,6 +16,12 @@ uploads/
 graphify-out/
 .graphify-cache/
 
+# Large binaries (GitHub max 100 MB)
+backend/ffmpeg.exe
+
+# Python cache
+__pycache__/
+
 # Memory & Learning (local, don't commit)
 memory/*.md
 .learnings/*.md

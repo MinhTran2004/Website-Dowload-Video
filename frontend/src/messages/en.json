@@ -5,13 +5,12 @@
   },
   "nav": {
     "download": "Download",
-    "editor": "Editor",
     "convert": "Convert",
     "compress": "Compress"
   },
   "home": {
     "hero_title": "Paste video URL to start",
-    "hero_desc": "Supports YouTube, TikTok, Facebook, Vimeo and more",
+    "hero_desc": "Supports YouTube, Douyin/TikTok, Facebook, Vimeo and more",
     "input_placeholder": "Paste video URL here...",
     "get_info": "Get Info",
     "select_quality": "Select quality",
@@ -25,15 +24,6 @@
     "error": "Something went wrong",
     "try_again": "Try again",
     "supported": "Supported platforms"
-  },
-  "editor": {
-    "title": "Video Editor",
-    "subtitle": "Upload a video to remove watermark",
-    "drop_title": "Click to select a video",
-    "drop_desc": "Or drag and drop a file here",
-    "delete": "Remove & reselect",
-    "inpaint": "AI Remove Watermark",
-    "inpaint_desc": "AI-powered watermark removal with Florence-2 + LaMa — clean, no blur, natural results"
   },
   "footer": {
     "copyright": "Copyright belongs to",

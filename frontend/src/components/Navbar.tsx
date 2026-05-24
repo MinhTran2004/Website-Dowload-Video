@@ -7,7 +7,6 @@ import LanguageSwitcher from './LanguageSwitcher';
 
 const tools = [
   { href: '/', labelKey: 'download' },
-  { href: '/editor', labelKey: 'editor' },
   { href: '#', labelKey: 'convert', disabled: true },
   { href: '#', labelKey: 'compress', disabled: true },
 ];

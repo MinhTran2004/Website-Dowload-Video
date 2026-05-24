@@ -5,25 +5,70 @@ import { useTranslations } from 'next-intl';
 import { io } from 'socket.io-client';
 
 interface Format { itag: string; quality: string; hasAudio: boolean; hasVideo: boolean; ext: string; size?: number; }
-interface VideoInfo { title: string; duration: number; formats: Format[]; thumbnail?: string; }
+interface VideoInfo { title: string; duration: number; formats: Format[]; thumbnail?: string; author?: string; }
 
 const platformMeta: Record<string, { icon: string; color: string }> = {
   youtube: { icon: '▶', color: '#FF0000' },
+  douyin: { icon: '♪', color: '#111111' },
   tiktok: { icon: '♬', color: '#000000' },
   facebook: { icon: 'f', color: '#1877F2' },
   vimeo: { icon: 'V', color: '#1AB7EA' },
   twitter: { icon: '𝕏', color: '#000000' },
-  instagram: { icon: '◻', color: '#E4405F' },
+  instagram: { icon: `<svg viewBox="0 0 24 24" width="14" height="14"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="white" stroke-width="1.5"/><circle cx="12" cy="12" r="5" fill="none" stroke="white" stroke-width="1.5"/><circle cx="17" cy="7" r="1.5" fill="white"/></svg>`, color: '#E4405F' },
+  threads: { icon: '@', color: '#000000' },
 };
 
+function normalizeUrl(input: string): string {
+  const patterns = [
+    /https?:\/\/v\.douyin\.com\/\S+/,
+    /https?:\/\/(?:www\.)?douyin\.com\/video\/\d+/,
+    /https?:\/\/(?:www\.)?iesdouyin\.com\S+/,
+    /https?:\/\/(?:www\.)?tiktok\.com\/\S+/,
+    /https?:\/\/(?:www\.)?youtube\.com\/\S+/,
+    /https?:\/\/youtu\.be\/\S+/,
+    /https?:\/\/(?:www\.)?facebook\.com\/\S+/,
+    /https?:\/\/fb\.watch\/\S+/,
+    /https?:\/\/(?:www\.)?vimeo\.com\/\S+/,
+    /https?:\/\/(?:www\.)?twitter\.com\/\S+/,
+    /https?:\/\/x\.com\/\S+/,
+    /https?:\/\/(?:www\.)?instagram\.com\/\S+/,
+    /https?:\/\/(?:www\.)?threads\.(?:net|com)\/\S+/,
+  ];
+  const trimmed = input.trim();
+  for (const p of patterns) {
+    const m = trimmed.match(p);
+    if (m) {
+      let url = m[0].replace(/[^a-zA-Z0-9@:%._+~#=\/?\-&]+$/, '');
+      url = url.replace(/threads\.com\//i, 'threads.net/');
+      if (/threads\.net/i.test(url)) {
+        url = url.replace(/\/media(\?.*)?$/, '');
+        url = url.replace(/\?.*$/, '');
+      }
+      return url;
+    }
+  }
+  return trimmed;
+}
+
 function detectPlatform(url: string): string {
-  if (url.includes('youtube.com') || url.includes('youtu.be')) return 'youtube';
-  if (url.includes('tiktok.com')) return 'tiktok';
-  if (url.includes('facebook.com') || url.includes('fb.watch')) return 'facebook';
-  if (url.includes('vimeo.com')) return 'vimeo';
-  if (url.includes('twitter.com') || url.includes('x.com')) return 'twitter';
-  if (url.includes('instagram.com')) return 'instagram';
+  const u = normalizeUrl(url);
+  if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
+  if (u.includes('douyin.com') || u.includes('iesdouyin.com')) return 'douyin';
+  if (u.includes('tiktok.com')) return 'tiktok';
+  if (u.includes('facebook.com') || u.includes('fb.watch')) return 'facebook';
+  if (u.includes('vimeo.com')) return 'vimeo';
+  if (u.includes('twitter.com') || u.includes('x.com')) return 'twitter';
+  if (u.includes('instagram.com')) return 'instagram';
+  if (u.includes('threads.net') || u.includes('threads.com')) return 'threads';
   return '';
+}
+
+function PlatformIcon({ meta }: { meta: { icon: string; color: string } | undefined }) {
+  if (!meta) return null;
+  if (meta.icon.startsWith('<svg')) {
+    return <span className="flex items-center justify-center w-full h-full" dangerouslySetInnerHTML={{ __html: meta.icon }} />;
+  }
+  return <>{meta.icon}</>;
 }
 
 export default function DownloadForm() {
@@ -41,13 +86,14 @@ export default function DownloadForm() {
   const meta = platformMeta[platform];
 
   const handleGetInfo = async () => {
-    if (!url.trim()) return;
+    const cleanUrl = normalizeUrl(url);
+    if (!cleanUrl) return;
     setStatus('fetching'); setLoading(true);
     setVideoInfo(null); setDownloadUrl(''); setProgress(0); setErrorMsg('');
     try {
       const res = await fetch('http://localhost:4000/api/download/info', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url: cleanUrl }),
       });
       if (!res.ok) { const e = await res.json(); throw new Error(e.message || 'Invalid URL'); }
       const data = await res.json();
@@ -57,6 +103,7 @@ export default function DownloadForm() {
   };
 
   const startDownload = async (formatId: string, type: 'video' | 'audio') => {
+    const cleanUrl = normalizeUrl(url);
     setStatus('downloading'); setProgress(0); setErrorMsg('');
     const socket = io('http://localhost:4000/progress');
     const downloadId = crypto.randomUUID();
@@ -65,7 +112,7 @@ export default function DownloadForm() {
     try {
       const res = await fetch('http://localhost:4000/api/download/start', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, formatId, type }),
+        body: JSON.stringify({ url: cleanUrl, formatId, type, downloadId }),
       });
       if (!res.ok) throw new Error('Download failed');
       const data = await res.json();
@@ -75,7 +122,7 @@ export default function DownloadForm() {
     finally { socket.close(); }
   };
 
-  const supportedPlatforms = ['YouTube', 'TikTok', 'Facebook', 'Vimeo', 'Twitter', 'Instagram'];
+  const supportedPlatforms = ['YouTube', 'Douyin', 'TikTok', 'Facebook', 'Vimeo', 'Twitter/X', 'Instagram', 'Threads'];
 
   return (
     <div className="space-y-6">
@@ -83,13 +130,21 @@ export default function DownloadForm() {
         <div className="flex-1 relative">
           {platform && meta && (
             <div className="absolute left-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: meta.color }}>
-              {meta.icon}
+              <PlatformIcon meta={meta} />
             </div>
           )}
           <input
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
+            onPaste={(e) => {
+              const pasted = e.clipboardData.getData('text');
+              const cleaned = normalizeUrl(pasted);
+              if (cleaned !== pasted) {
+                e.preventDefault();
+                setUrl(cleaned);
+              }
+            }}
             placeholder={t('input_placeholder')}
             className={`w-full h-12 px-4 bg-surface border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all text-text placeholder:text-text-secondary/60 ${platform ? 'pl-12' : ''}`}
             onKeyDown={(e) => e.key === 'Enter' && handleGetInfo()}
@@ -130,13 +185,28 @@ export default function DownloadForm() {
         <div className="space-y-5">
           <div className="flex items-start gap-4 p-4 bg-surface rounded-xl border border-border/50">
             {videoInfo.thumbnail && (
-              <img src={videoInfo.thumbnail} alt="" className="w-28 rounded-lg object-cover aspect-video" />
+              <img src={videoInfo.thumbnail} alt="" referrerPolicy="no-referrer" className="w-36 rounded-lg object-cover aspect-video" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
             )}
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-text truncate">{videoInfo.title}</h3>
-              <p className="text-xs text-text-secondary mt-1">
-                {Math.floor(videoInfo.duration / 60)}:{(videoInfo.duration % 60).toString().padStart(2, '0')}
-              </p>
+              <div className="flex items-center gap-2 mb-1">
+                {meta && <span className="w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-bold shrink-0" style={{ backgroundColor: meta.color }}><PlatformIcon meta={meta} /></span>}
+                <h3 className="font-semibold text-text truncate">{videoInfo.title}</h3>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
+                <span className="flex items-center gap-1">
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                  {videoInfo.duration > 0
+                    ? `${Math.floor(videoInfo.duration / 60)}:${Math.floor(videoInfo.duration % 60).toString().padStart(2, '0')}`
+                    : '--:--'}
+                </span>
+                {videoInfo.author && (
+                  <span className="flex items-center gap-1">
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                    {videoInfo.author}
+                  </span>
+                )}
+                <span className="text-text-secondary/50">{platform?.toUpperCase() || ''}</span>
+              </div>
             </div>
           </div>
 

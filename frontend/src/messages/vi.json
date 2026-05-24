@@ -5,13 +5,12 @@
   },
   "nav": {
     "download": "Tải Video",
-    "editor": "Chỉnh Sửa",
     "convert": "Đổi Định Dạng",
     "compress": "Nén Video"
   },
   "home": {
     "hero_title": "Dán URL video để bắt đầu",
-    "hero_desc": "Hỗ trợ YouTube, TikTok, Facebook, Vimeo và nhiều nền tảng khác",
+    "hero_desc": "Hỗ trợ YouTube, Douyin/TikTok, Facebook, Vimeo và nhiều nền tảng khác",
     "input_placeholder": "Dán URL video vào đây...",
     "get_info": "Lấy thông tin",
     "select_quality": "Chọn chất lượng",
@@ -25,15 +24,6 @@
     "error": "Có lỗi xảy ra",
     "try_again": "Thử lại",
     "supported": "Hỗ trợ tải xuống"
-  },
-  "editor": {
-    "title": "Xóa Watermark AI",
-    "subtitle": "Tải video lên để xóa watermark bằng AI",
-    "drop_title": "Nhấn để chọn video",
-    "drop_desc": "Hoặc kéo thả file vào đây",
-    "delete": "Xóa & chọn lại",
-    "inpaint": "AI Xóa Watermark",
-    "inpaint_desc": "Xóa watermark bằng AI Florence-2 + LaMa — sạch, không blur, kết quả tự nhiên"
   },
   "footer": {
     "copyright": "Bản quyền thuộc về",
